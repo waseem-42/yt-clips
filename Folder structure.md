@@ -58,7 +58,7 @@ YT-clips/
 ## 5. Status
 - **Stage:** reviewing (v2 works)
 - **Last session:** 2026-12-23: v2, a dark redesign with a preview (picture and sound). v1 is in `_archive/`
-- **GitHub:** https://github.com/waseem-42/yt-clips (private)
+- **GitHub:** https://github.com/waseem-42/yt-clips (public)
 - **Next step:** Owner tries it and says what to change
 
 ## 6. Plan
@@ -77,7 +77,7 @@ YT-clips/
 - 2026-12-23: Prefer H.264 + AAC in MP4, because it opens in every player and editor.
 - 2026-12-23: Clips are re-encoded so they start and end exactly at the chosen times. Slower for long clips.
 - 2026-12-23: `CLAUDE.md` writes the import as `@Folder\ structure.md`, because the space in the name has to be escaped.
-- 2026-12-23: The GitHub repository is private. Downloads, `input/` files and personal settings are never uploaded.
+- 2026-12-23: The GitHub repository is public (the owner's choice), so nothing private goes in these files. Downloads, `input/` files and personal settings are never uploaded.
 
 ## 8. Notes
 - If downloads start failing, click **Update yt-dlp** first. Sites change often.
