@@ -75,6 +75,7 @@ YT-clips/
 - [x] Put it on GitHub
 - [x] Logo chosen and used for the app, the Desktop and GitHub
 - [x] Rust version: one exe, no installing
+- [ ] Try YouTube once with the final exe (earlier v3 builds worked; then YouTube limited this connection because of heavy testing)
 - [ ] Try it on a real second PC
 - [ ] Owner feedback
 
