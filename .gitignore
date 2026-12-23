@@ -1,0 +1,13 @@
+# Python packages and leftovers (the setup script recreates them)
+.venv/
+__pycache__/
+
+# This PC's own choices
+work/ytclips_settings.json
+
+# Received files and downloads stay on this PC
+/input/*
+/output/*
+!/input/.gitkeep
+!/output/.gitkeep
+.ytclips-*/
