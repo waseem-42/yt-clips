@@ -23,11 +23,12 @@
 
 ## 2. Details
 - **Scope / deliverables:** Desktop app + Desktop shortcut. Preview with picture and sound, timeline with real frames and sound wave, trimming, video (MP4) or audio (MP3 / M4A), quality choice, download list, playlists, yt-dlp update button.
-- **Tools / tech:** yt-dlp, ffmpeg and Deno (installed with winget); Python 3.12 with pywebview 6.2.1 (shows the page in Windows' WebView2) and pillow 13.0.0 (draws the icon) in `work/.venv`
+- **Tools / tech:** yt-dlp, ffmpeg and Deno (installed with winget); Python 3.12 with pywebview 6.2.1 (shows the page in Windows' WebView2) in `work/.venv`
 - **Language:** English interface; Arabic titles and folder names work
 - **Constraints:** Windows only. No sign-in, so private and age-restricted videos don't download.
 
 ## 3. Style & Rules
+- **Logo:** "Between the handles": a play button between the two amber timeline handles.
 - **Colors / fonts / brand:** Dark mode. Shadow teal #13252B (window), well #0C1A1F, raised #1F383F, text #E6EEED, quiet text #9DB4B6. Amber #F2B441 only for the part being kept. Bahnschrift for controls and times, Segoe UI for titles.
 - **Tone:** Plain and short. Errors say what to do next.
 - **Do:** Keep it to one window; the timeline is the main element.
@@ -46,8 +47,9 @@ YT-clips/
 │   ├── ytclips_app_v2.py      ← start here: window, preview server, download list
 │   ├── ytclips_ui_v2.html     ← everything you see (layout, colours, timeline)
 │   ├── ytclips_engine_v2.py   ← everything that talks to yt-dlp
-│   ├── ytclips_setup_v2.ps1   ← packages, icon, Desktop shortcut (safe to rerun)
-│   ├── ytclips_icon_v2.ico
+│   ├── ytclips_setup_v2.ps1   ← packages, Desktop shortcut (safe to rerun)
+│   ├── ytclips_logo_v1.svg    ← the logo (edit this one)
+│   ├── ytclips_icon_v3.ico    ← the logo as a Windows icon
 │   ├── ytclips_settings.json  ← remembered choices (made by the app)
 │   └── .venv/                 ← Python packages (ignore)
 ├── output/               ← finished results (downloads go here by default)
@@ -59,7 +61,7 @@ YT-clips/
 - **Stage:** reviewing (v2 works)
 - **Last session:** 2026-12-23: v2, a dark redesign with a preview (picture and sound). v1 is in `_archive/`
 - **GitHub:** https://github.com/waseem-42/yt-clips (public)
-- **Next step:** Owner tries it and says what to change
+- **Next step:** Owner decides whether to rebuild the app in Rust (Rust and the C++ build tools are already on this PC)
 
 ## 6. Plan
 - [x] Build the app
@@ -67,6 +69,8 @@ YT-clips/
 - [x] Desktop shortcut
 - [x] v2: dark mode, new layout, preview of the part being cut
 - [x] Put it on GitHub
+- [x] Logo chosen and used for the app, the Desktop and GitHub
+- [ ] Rust version (not decided)
 - [ ] Owner feedback
 
 ## 7. Decisions
@@ -79,6 +83,7 @@ YT-clips/
 - 2026-12-23: `CLAUDE.md` writes the import as `@Folder\ structure.md`, because the space in the name has to be escaped.
 - 2026-12-23: The GitHub repository is public (the owner's choice), so nothing private goes in these files. Downloads, `input/` files and personal settings are never uploaded.
 - 2026-12-23: On TikTok, sound is always taken from the video itself, because TikTok's separate audio is only the background song.
+- 2026-12-23: Logo option C was chosen from six.
 
 ## 8. Notes
 - Tested and working: YouTube, TikTok, Instagram, Pinterest, X, SoundCloud. Posts that need a signed-in account don't work.

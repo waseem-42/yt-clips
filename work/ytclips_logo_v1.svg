@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="YT Clips">
+  <rect width="96" height="96" rx="21" fill="#1F383F"/>
+  <g transform="translate(48 48) scale(.84) translate(-48 -48)" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M32 17H18V79H32M64 17H78V79H64" fill="none" stroke="#F2B441" stroke-width="10"/>
+    <path d="M40 35V61L61 48Z" fill="#E6EEED" stroke="#E6EEED" stroke-width="6"/>
+  </g>
+</svg>

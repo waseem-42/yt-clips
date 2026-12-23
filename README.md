@@ -1,3 +1,5 @@
+<img src="work/ytclips_logo_v1.svg" width="96" height="96" alt="YT Clips logo: a play button between two amber handles">
+
 # YT Clips
 
 A simple Windows app for saving videos, or just a part of them. Paste a link, watch it, choose the part you want, and download only that. It uses [yt-dlp](https://github.com/yt-dlp/yt-dlp), so no commands are needed.

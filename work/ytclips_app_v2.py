@@ -31,7 +31,7 @@ APP_NAME = "YT Clips"
 HERE = Path(__file__).resolve().parent
 SETTINGS_FILE = HERE / "ytclips_settings.json"
 PAGE_FILE = HERE / "ytclips_ui_v2.html"
-ICON_FILE = HERE / "ytclips_icon_v2.ico"
+ICON_FILE = HERE / "ytclips_icon_v3.ico"
 DEFAULT_FOLDER = HERE.parent / "output"
 SHADOW = "#13252B"                      # the page's background, also used for the title bar
 
