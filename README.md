@@ -2,30 +2,22 @@
 
 # YT Clips
 
-A simple Windows app for saving videos, or just a part of them. Paste a link, watch it, choose the part you want, and download only that. It uses [yt-dlp](https://github.com/yt-dlp/yt-dlp), so no commands are needed.
+A simple Windows app for saving videos, or just a part of them. Paste a link, watch it, choose the part you want, and download only that.
+
+**[Download YT Clips](https://github.com/waseem-42/yt-clips/releases/latest/download/ytclips_app_v3.exe)** (one small file, nothing to install)
 
 - Preview with picture and sound
 - Timeline with real frames and the sound wave; drag the ends to choose a part
 - Video (MP4) or audio only (MP3, M4A), with a choice of quality
 - Several downloads in a row, and whole playlists
+- Works with YouTube, TikTok, Instagram, Pinterest, X, SoundCloud and many other sites
 
-## Install
+## The first time
 
-You need Windows 11 or 10 with the WebView2 runtime, which Windows 11 already has.
+1. Open the file you downloaded. Windows may say **Windows protected your PC**, because the app isn't signed with a paid certificate. Click **More info**, then **Run anyway**.
+2. The app gets its video tools by itself: [yt-dlp](https://github.com/yt-dlp/yt-dlp), [ffmpeg](https://github.com/yt-dlp/FFmpeg-Builds) and [Deno](https://github.com/denoland/deno), about 155 MB from their official pages. This happens once. You can paste a link while it works.
 
-1. Install the tools. In a terminal, run:
-
-   ```powershell
-   winget install Python.Python.3.12 yt-dlp.yt-dlp Gyan.FFmpeg DenoLand.Deno
-   ```
-
-2. Download this repository. Then open a new terminal in its folder and run:
-
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File work\ytclips_setup_v2.ps1
-   ```
-
-3. Open **YT Clips** from your Desktop.
+You need 64-bit Windows 11 or 10. Videos are saved in **Videos\YT Clips** until you choose another folder.
 
 ## Keys
 
@@ -40,6 +32,16 @@ You need Windows 11 or 10 with the WebView2 runtime, which Windows 11 already ha
 
 - **Downloads stop working:** click **Update yt-dlp**. Sites change often.
 - **Private or age-restricted videos** don't download, because the app doesn't sign in.
-- **You moved the folder:** delete `work\.venv`, then run the setup again.
+- **To remove the app:** delete the file, and the folder `%LOCALAPPDATA%\YT Clips` with its tools and settings.
 
 Only download videos you have the right to save.
+
+## Build it yourself
+
+The app is written in Rust and shows its page in Windows' own WebView2. With [Rust](https://rustup.rs) and the Visual Studio C++ build tools installed, run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File work\ytclips_build_v3.ps1
+```
+
+The finished file is `output\ytclips_app_v3.exe`.
