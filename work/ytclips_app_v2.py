@@ -17,8 +17,8 @@ import subprocess
 import tempfile
 import threading
 import time
-import urllib.error
 import urllib.request
+from http.client import HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -206,10 +206,11 @@ class App:
     def draw_wave(self, n: int, source: str) -> None:
         """Loudness along the video, so speech and silence can be seen on the timeline."""
         ffmpeg, media = find_tool("ffmpeg"), self.media
-        if not ffmpeg or not media or not media.duration:
+        length = media and (media.duration or self.measure(source))
+        if not ffmpeg or not length:
             return
         bars, rate = 1200, 4000
-        size = max(1, int(media.duration * rate / bars)) * 2
+        size = max(1, int(length * rate / bars)) * 2
         try:
             proc = self.helper(n, [ffmpeg, "-v", "error", "-nostdin", "-i", source, "-vn", "-ac", "1", "-ar", str(rate),
                                    "-f", "s16le", "-"], stderr=subprocess.DEVNULL)
@@ -225,6 +226,16 @@ class App:
                 self.tell("wave", n=n, peaks=peaks, bars=bars)
         if peaks and n == self.n:
             self.tell("wave", n=n, peaks=peaks[:bars], bars=bars)
+
+    @staticmethod
+    def measure(source: str) -> float:
+        """The length in seconds, for sites that don't tell (Instagram)."""
+        try:
+            return float(subprocess.run(
+                [find_tool("ffprobe") or "ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                 source], capture_output=True, text=True, timeout=40, creationflags=NO_WINDOW).stdout)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return 0
 
     # ---- downloads, one after the other
     def api_download(self, d) -> dict:
@@ -448,6 +459,10 @@ def clipboard_text() -> str:
 
 # ---------------------------------------------------------------- the page's server
 
+class PlayerGone(Exception):
+    """The player closed the connection, usually because it jumped to another moment."""
+
+
 class Server(ThreadingHTTPServer):
     daemon_threads = True
     app: App
@@ -560,42 +575,61 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write(data)
                 left -= len(data)
 
+    def pass_on(self, data: bytes) -> None:
+        try:
+            self.wfile.write(data)
+        except OSError as exc:
+            raise PlayerGone from exc
+
     def send_stream(self, stream: Stream) -> None:
         """Pass a site's stream on to the player, with the headers the site wants to see."""
         first, last, partial = self.wanted_range()
-        at, started = first, False
+        at, started, failures = first, False, 0
         while last is None or at <= last:
+            before, whole, code = at, False, 0
             stop = at + PIECE - 1 if last is None else min(at + PIECE - 1, last)
             request = urllib.request.Request(stream.url, headers={
                 **stream.headers, "Accept-Encoding": "identity", "Range": f"bytes={at}-{stop}"})
             try:
-                with urllib.request.urlopen(request, timeout=20) as source:
+                with urllib.request.urlopen(request, timeout=10) as source:
                     total = re.search(r"/(\d+)$", source.headers.get("Content-Range") or "")
-                    if not started:
-                        if source.status != 206 or not total:       # this site only sends the whole thing
-                            self.close_connection = True
-                            self.send_response(200)
-                            self.send_header("Content-Type", stream.type)
-                            if size := source.headers.get("Content-Length"):
-                                self.send_header("Content-Length", size)
-                            self.send_header("Connection", "close")
-                            self.end_headers()
-                            shutil.copyfileobj(source, self.wfile, 64 * 1024)
-                            return
+                    whole = source.status != 206 or not total       # this site only sends the whole thing
+                    if whole and started:
+                        break
+                    if whole:
+                        self.close_connection = started = True
+                        self.send_response(200)
+                        self.send_header("Content-Type", stream.type)
+                        if size := source.headers.get("Content-Length"):
+                            self.send_header("Content-Length", size)
+                        self.send_header("Connection", "close")
+                        self.end_headers()
+                    elif not started:
                         size = int(total[1])
                         last = size - 1 if last is None else min(last, size - 1)
                         self.start_media(stream.type, first, last, size, partial)
                         started = True
-                    shutil.copyfileobj(source, self.wfile, 64 * 1024)
-            except (urllib.error.URLError, TimeoutError) as exc:
-                if getattr(exc, "code", 0) == 403 and time.time() < stream.ready_at + 3:
-                    time.sleep(0.7)     # too early: ask again
-                    continue
-                if started:
-                    self.close_connection = True                    # the player asks again from here
-                    return
-                return self.reply(416 if getattr(exc, "code", 0) == 416 else 502, b"", "text/plain")
-            at = stop + 1
+                    while data := source.read(64 * 1024):
+                        self.pass_on(data)
+                        at += len(data)
+            except (OSError, HTTPException) as exc:
+                code = getattr(exc, "code", 0)
+            if whole:
+                return
+            if code == 403 and time.time() < stream.ready_at + 3:
+                time.sleep(0.7)                                     # too early: ask again
+                continue
+            if code and not started:
+                return self.reply(416 if code == 416 else 502, b"", "text/plain")
+            failures = 0 if at > before else failures + 1           # a dropped line carries on where it stopped
+            if failures > 3:
+                break
+            if failures:
+                time.sleep(0.4 * failures)
+        if not started:
+            return self.reply(502, b"", "text/plain")
+        if last is None or at <= last:
+            self.close_connection = True                            # the player asks again from here
 
 
 def main(test=None) -> None:

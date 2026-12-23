@@ -78,8 +78,10 @@ YT-clips/
 - 2026-12-23: Clips are re-encoded so they start and end exactly at the chosen times. Slower for long clips.
 - 2026-12-23: `CLAUDE.md` writes the import as `@Folder\ structure.md`, because the space in the name has to be escaped.
 - 2026-12-23: The GitHub repository is public (the owner's choice), so nothing private goes in these files. Downloads, `input/` files and personal settings are never uploaded.
+- 2026-12-23: On TikTok, sound is always taken from the video itself, because TikTok's separate audio is only the background song.
 
 ## 8. Notes
+- Tested and working: YouTube, TikTok, Instagram, Pinterest, X, SoundCloud. Posts that need a signed-in account don't work.
 - If downloads start failing, click **Update yt-dlp** first. Sites change often.
 - Moved the project folder? Delete `work/.venv`, then run `ytclips_setup_v2.ps1` again.
 - A folder named `.ytclips-…` next to the downloads is left over from a crash or power cut and can be deleted when nothing is downloading.

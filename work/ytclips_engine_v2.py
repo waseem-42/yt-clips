@@ -76,7 +76,7 @@ class Stream:
         headers = dict(f.get("http_headers") or {})
         if f.get("cookies"):            # yt-dlp writes these as a Set-Cookie style list
             pairs = re.findall(r"(?:^|;\s*)([^=;\s]+)=(\"[^\"]*\"|[^;]*)", f["cookies"])
-            headers["Cookie"] = "; ".join(f"{k}={v}" for k, v in pairs
+            headers["Cookie"] = "; ".join(f"{k}={v.strip(chr(34))}" for k, v in pairs
                                           if k.lower() not in ("domain", "path", "expires", "secure", "version"))
         ext = {"m4v": "mp4", "mov": "mp4", "m4a": "mp4", "mp3": "mpeg", "opus": "ogg"}.get(f.get("ext"), f.get("ext"))
         return cls(f["url"], headers, f"{kind}/{ext}", f.get("available_at") or 0)
@@ -116,26 +116,31 @@ class Media:
     is_playlist: bool = False
     is_live: bool = False
     has_video: bool = True
+    sound_in_video: bool = False    # TikTok's separate "audio" is the song, not what you hear in the video
     entries: list[dict] = field(default_factory=list)       # a playlist's videos
     watch: Stream | None = None
     wave: Stream | None = None
 
     @classmethod
     def from_json(cls, url: str, d: dict) -> "Media":
+        sound_in_video = (d.get("extractor_key") or "").lower().startswith("tiktok")
         if d.get("_type") == "playlist":
             thumbs = [t.get("url") for t in d.get("thumbnails") or [] if t.get("url")]
             return cls(url, d.get("title") or "Playlist", d.get("uploader") or d.get("channel") or "",
                        thumbnail=thumbs[-1] if thumbs else None, count=count_entries(d), is_playlist=True,
-                       entries=list_entries(d))
+                       entries=list_entries(d), sound_in_video=sound_in_video)
         # yt-dlp measures "resolution" by the shorter side, so vertical videos match too.
         formats = d.get("formats") or []
         has_video = not formats or any(f.get("vcodec") != "none" and f.get("protocol") != "mhtml" for f in formats)
+        if sound_in_video and has_video:
+            formats = [f for f in formats if f.get("vcodec") != "none"]
         watch, wave = pick_streams(formats, has_video)
         sizes = {min(f["width"], f["height"]) for f in formats
                  if f.get("width") and f.get("height") and f.get("vcodec") != "none"}
         return cls(url, d.get("title") or "Untitled", d.get("uploader") or d.get("channel") or "",
                    d.get("duration"), d.get("thumbnail"), sorted(sizes, reverse=True),
-                   is_live=bool(d.get("is_live")), has_video=has_video, watch=watch, wave=wave)
+                   is_live=bool(d.get("is_live")), has_video=has_video, sound_in_video=sound_in_video,
+                   watch=watch, wave=wave)
 
 
 def count_entries(d: dict) -> int:
@@ -192,7 +197,9 @@ def build_args(exe: str, req: Request, temp: str) -> list[str]:
             "|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s",
             "--print", "after_move:FILE|%(filepath)s"]
     if req.audio:
-        first = "ba[ext=m4a]/ba/b" if req.audio == "m4a" else "ba/b"
+        first = "ba[ext=m4a]/ba/b" if req.audio == "m4a" or req.clip else "ba/b"
+        if req.media.sound_in_video:
+            first = "b/ba"
         args += ["-f", first, "-x", "--audio-format", req.audio, "--audio-quality", "0", "--embed-metadata"]
     else:
         # H.264 + AAC in MP4 opens in every player and editor; other codecs only when needed.
@@ -200,8 +207,10 @@ def build_args(exe: str, req: Request, temp: str) -> list[str]:
         args += ["-S", f"{res},fps,vcodec:h264,acodec:m4a", "--merge-output-format", "mp4"]
     if req.clip:
         args += ["--download-sections", f"*{req.clip[0]:g}-{req.clip[1]:g}"]
-        if not req.audio:
-            args.append("--force-keyframes-at-cuts")
+        # Without this, cuts snap to the nearest block of the file: up to 10 seconds off for WebM sound.
+        args.append("--force-keyframes-at-cuts")
+        if req.audio:
+            args += ["--downloader-args", "ffmpeg_o:-b:a 256k"]
     return args + ["--", req.media.url]
 
 
@@ -214,6 +223,9 @@ ERRORS = [
     (r"available in your country|geo.?restrict", "This video isn't available in your country."),
     (r"video (is )?(unavailable|not available)|has been removed|no longer available|does not exist|HTTP Error 404",
      "This video isn't available. Check the link, or it may have been removed."),
+    (r"ip address is blocked", "The site refused this link. The video may be removed, or blocked where you are."),
+    (r"--cookies|log.?in required|logged.?in", "This post has no video, or it only opens for signed-in accounts. "
+                                               "YT Clips doesn't sign in."),
     (r"unsupported url|no video formats|is not a valid url|truncated",
      "There's no video to download at this link. Paste the link of the video's own page."),
     (r"getaddrinfo|failed to resolve|timed out|connection (refused|reset|aborted)|unreachable",
